@@ -1,4 +1,4 @@
-<!doctype html><html lang="fa" dir="rtl" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#07408A"><title>مدیریت خرید، فروش و انبار</title><link rel="icon" type="image/png" href="icon.png"><link rel="apple-touch-icon" href="icon-192.png">
+<!doctype html><html lang="fa" dir="rtl" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#07408A"><title>مدیریت خرید، فروش و انبار</title><link rel="icon" type="image/png" href="icon.png"><link rel="apple-touch-icon" href="icon-192.png">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('pswTheme')||'light';document.documentElement.style.fontSize=(localStorage.getItem('pswFs')||15.5)+'px'}catch(e){}</script>
 <style>html[data-theme=light]{color-scheme:light;--bg:#E4ECF5;--card:#F3F7FB;--card2:#E9F0F8;--ink:#0B1220;--mut:#5A6B7D;--pri:#0B6BC4;--pri2:#07408A;--soft:rgba(11,107,196,.1);--soft2:rgba(11,107,196,.17);--acc:#1A6FCF;--ok:#0F8F72;--warn:#A67C00;--bad:#C93A52;--line:rgba(22,45,75,.1);--line2:rgba(22,45,75,.17);--hero:linear-gradient(135deg,#06397D,#0B5BB5 55%,#2B8FE8 120%);--b1:#1A82E6;--b2:#0B5BB5;--sh:0 1px 6px rgba(22,50,90,.1);--ctl:#E9F0F8}
 html[data-theme=dark]{color-scheme:dark;--bg:#02070D;--card:#0B1119;--card2:#101923;--ink:#F4FAFF;--mut:#8298AA;--pri:#178BFF;--pri2:#0B4D8C;--soft:rgba(23,139,255,.15);--soft2:rgba(23,139,255,.26);--acc:#69C7FF;--ok:#55D6BE;--warn:#E3B341;--bad:#FF6680;--line:rgba(160,200,240,.11);--line2:rgba(160,200,240,.2);--hero:linear-gradient(135deg,#06182B,#0A2F58 55%,#0B5FB0 130%);--b1:#1A93FF;--b2:#0B5FC0;--sh:0 1px 6px rgba(0,0,0,.45);--ctl:#101923}
@@ -155,6 +155,17 @@ body.nc nav.dock .tg b{display:none}
 @keyframes spi{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:none}}
 @media(min-width:1024px){.slogo{display:block;position:fixed;top:30px;right:30px;z-index:41;width:44px;height:44px;border-radius:14px;box-shadow:0 6px 14px -6px rgba(0,0,0,.5);transition:right .25s}
 nav.dock::before{right:84px!important;top:36px!important}body.nc .slogo{right:30px}}
+
+/* ===== حالت اپلیکیشنی: صفحه ثابت، فقط محتوای وسط اسکرول می‌شود ===== */
+html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:pan-y}
+body{display:flex;flex-direction:column;padding-bottom:0!important;background-attachment:scroll;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea{-webkit-user-select:text;user-select:text}
+header.top{position:relative;top:auto;flex:none;margin:calc(8px + env(safe-area-inset-top)) 12px 0}
+main{margin:0 auto;flex:1 1 auto;min-height:0;width:100%;max-width:1100px;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding-bottom:calc(124px + env(safe-area-inset-bottom))}
+main>*{max-width:100%}
+.sh,.chips,.bars{overscroll-behavior:contain}
+.chips{touch-action:pan-x}
+@media(min-width:1024px){main{padding-bottom:30px}}
 </style></head><body>
 <header class="top"><img class="hlogo" src="icon.png" alt="" width="40" height="40"><h1 id="ttl">خانه</h1><button class="ic" id="stg" aria-label="تنظیمات"></button><button class="ic" id="th" aria-label="تم">🌙</button><button class="ic" id="mn" aria-label="منو"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/></svg></button></header>
 <div id="sp" aria-hidden="true"><img src="icon.png" alt="" width="120" height="120"><b>مدیریت خرید و فروش</b></div><main id="v"></main><img class="slogo" src="icon.png" alt="" width="44" height="44"><nav class="dock" id="dk"></nav>
@@ -299,7 +310,7 @@ $$('#dk button').forEach(b=>b.onclick=()=>go(b.dataset.go));
 {const t=document.createElement('button');t.className='tg';t.setAttribute('aria-label','بستن/باز کردن منو');t.innerHTML='<svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg><b>جمع کردن منو</b>';t.onclick=()=>{const c=document.body.classList.toggle('nc');try{localStorage.setItem('pswNc',c?'1':'')}catch(e){}};$('#dk').append(t);try{if(localStorage.getItem('pswNc'))document.body.classList.add('nc')}catch(e){}}
 $('#mn').onclick=()=>sheet('همهٔ بخش‌ها',[...NAV.map(n=>n[0]),'sms'].map(id=>`<button class="opt" data-go="${id}" style="min-height:64px"><span class="row"><span class="mi" style="--c1:${MI[id][1]};--c2:${MI[id][2]}"><svg viewBox="0 0 24 24">${IC[MI[id][0]]}</svg></span><span><b>${TT[id]}</b><div class="mut">${MI[id][3]}</div></span></span><span>‹</span></button>`).join(''),(b,c)=>$$('[data-go]',b).forEach(x=>x.onclick=()=>{c();go(x.dataset.go)}));
 const th=()=>{const d=document.documentElement,n=d.dataset.theme==='dark'?'light':'dark';d.dataset.theme=n;try{localStorage.setItem('pswTheme',n)}catch(e){}$('#th').textContent=n==='dark'?'☀️':'🌙'};$('#th').onclick=th;$('#th').textContent=document.documentElement.dataset.theme==='dark'?'☀️':'🌙';
-function go(id){cur=id;$('#ttl').textContent=TT[id];$$('#dk button').forEach(b=>b.classList.toggle('on',b.dataset.go===(id==='sms'?'set':id)));const v=$('#v');v.innerHTML='';PG[id](v);scrollTo(0,0);v.classList.remove('pa');void v.offsetWidth;v.classList.add('pa')}
+function go(id){cur=id;$('#ttl').textContent=TT[id];$$('#dk button').forEach(b=>b.classList.toggle('on',b.dataset.go===(id==='sms'?'set':id)));const v=$('#v');v.innerHTML='';PG[id](v);(v.scrollTop=0);v.classList.remove('pa');void v.offsetWidth;v.classList.add('pa')}
 const search=(ph,key)=>`<input type="search" id="sq" placeholder="${ph}" value="${esc(cq[key]||'')}">`;
 const PG={};
 
