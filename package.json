@@ -4,17 +4,21 @@
   "private": true,
   "description": "مدیریت خرید، فروش و انبار - اپ اندروید (Capacitor)",
   "scripts": {
+    "build:theme": "node scripts/build-theme-sync.js",
     "android:add": "cap add android",
     "android:icons": "node scripts/apply-icons.js",
-    "android:sync": "cap sync android",
+    "android:sync": "npm run build:theme && cap sync android",
     "android:setup": "npm run android:add && npm run android:icons && npm run android:sync"
   },
   "dependencies": {
     "@capacitor/android": "~6.2.0",
-    "@capacitor/core": "~6.2.0"
+    "@capacitor/core": "~6.2.0",
+    "@capacitor/status-bar": "^6.0.2",
+    "@hugotomazi/capacitor-navigation-bar": "^4.0.1"
   },
   "devDependencies": {
-    "@capacitor/cli": "~6.2.0"
+    "@capacitor/cli": "~6.2.0",
+    "esbuild": "^0.25.0"
   },
   "engines": {
     "node": ">=18"

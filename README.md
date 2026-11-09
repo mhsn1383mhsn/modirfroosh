@@ -7,7 +7,7 @@
 2. تب **Actions** → **Build APK** → **Run workflow** (یا با هر push خودکار اجرا می‌شود).
 3. بعد از اتمام، پایین صفحهٔ اجرا در **Artifacts** فایل `purchase-sales-apk` را دانلود کن؛ داخلش `app-debug.apk` است.
 
-نکته‌ها: Node 20 و Java 17 در workflow تنظیم شده، `package-lock.json` لازم نیست و پوشهٔ `android/` هر بار تمیز ساخته می‌شود (در ریپو نگذار).
+نکته‌ها: Node 20 و Java 17 در workflow تنظیم شده، `package-lock.json` لازم نیست و پوشهٔ `android/` هر بار تمیز ساخته می‌شود (در ریپو نگذار). اسکریپت تم قبل از ساخت APK bundle می‌شود تا رنگ نوار وضعیت و نوار پایین اندروید با تم برنامه هماهنگ بماند.
 
 ## آیکون برنامه (باید همه‌جا استفاده شود)
 منبع اصلی: `resources/icon-original.jpg` (۱۰۲۴×۱۰۲۴) و `resources/icon-transparent.png`.
