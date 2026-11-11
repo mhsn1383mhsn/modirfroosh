@@ -214,7 +214,7 @@ const num=v=>Number(en(v).replace(/[^\d.]/g,''))||0,mt=n=>fa(Math.round(n).toLoc
 const M=n=>`<b class="m">${fa(Math.round(n||0).toLocaleString('en-US'))}</b><small class="u">تومان</small>`;
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6),pad=n=>String(n).padStart(2,'0');
 let D;try{D=JSON.parse(localStorage.getItem('psw')||'null')}catch(e){}D=D||{};['sup','cus','inv','tx','sms'].forEach(k=>D[k]=D[k]||[]);D.cfg=D.cfg||{};
-const save=()=>{try{localStorage.setItem('psw',JSON.stringify(D))}catch(e){toast('حافظه پر است')}};
+const save=()=>{try{localStorage.setItem('psw',JSON.stringify(D));localStorage.setItem('pswRev',String(window._pswRev||0))}catch(e){toast('حافظه پر است')}schedulePush()};
 /* تاریخ شمسی */
 function g2j(gy,gm,gd){const t=[0,31,59,90,120,151,181,212,243,273,304,334],y2=gm>2?gy+1:gy;let d=355666+365*gy+Math.floor((y2+3)/4)-Math.floor((y2+99)/100)+Math.floor((y2+399)/400)+gd+t[gm-1],jy=-1595+33*Math.floor(d/12053);d%=12053;jy+=4*Math.floor(d/1461);d%=1461;if(d>365){jy+=Math.floor((d-1)/365);d=(d-1)%365}return[jy,d<186?1+Math.floor(d/31):7+Math.floor((d-186)/30),1+(d<186?d%31:(d-186)%30)]}
 function j2g(jy,jm,jd){jy+=1595;let days=-355668+365*jy+Math.floor(jy/33)*8+Math.floor((jy%33+3)/4)+jd+(jm<7?(jm-1)*31:(jm-7)*30+186),gy=400*Math.floor(days/146097);days%=146097;if(days>36524){gy+=100*Math.floor(--days/36524);days%=36524;if(days>=365)days++}gy+=4*Math.floor(days/1461);days%=1461;if(days>365){gy+=Math.floor((days-1)/365);days=(days-1)%365}let gd=days+1,gm;const s=[0,31,(gy%4===0&&gy%100!==0)||gy%400===0?29:28,31,30,31,30,31,31,30,31,30,31];for(gm=0;gm<13&&gd>s[gm];gm++)gd-=s[gm];return[gy,gm,gd]}
@@ -250,34 +250,6 @@ else if(mode==='inst'){const a=num($('#ia',pf).value),n=Math.floor(num($('#in',p
 return{mode,paid,rem:T-paid,...x}}}}
 /* ثبت تراکنش + اعتبارسنجی کلی */
 const addTx=o=>{const t={id:uid(),date:TD(),time:new Date().toTimeString().slice(0,5),pays:[],...o};D.tx.push(t);save();return t};
-
-/* ===== واحد کالا، افزودن/ویرایش دستی کالا، ویرایش اولیه ===== */
-const unitL=i=>i&&i.unit==='kg'?'کیلو':'عدد',qf=q=>fa(Math.round((Number(q)||0)*1000)/1000);
-function editItem(id,after){const it=id?D.inv.find(x=>x.id===id):null,cats=[...new Set(D.inv.map(i=>i.cat).filter(Boolean))];
-sheet(it?'ویرایش کالا':'افزودن کالا به انبار',`<label>نام کالا</label><input id="en" value="${esc(it?it.name:'')}" autocomplete="off"><label>دسته‌بندی</label><input id="ec" list="ecl" value="${esc(it?it.cat:'')}" placeholder="مثلاً لوازم جانبی"><datalist id="ecl">${cats.map(c=>`<option value="${esc(c)}">`).join('')}</datalist><label>نوع کالا</label>${seg('eu',[['pkg','بسته‌ای (عددی)'],['kg','کیلویی']],it&&it.unit==='kg'?'kg':'pkg')}<label id="eql">موجودی</label><input id="eq" inputmode="decimal" dir="ltr" placeholder="۰" value="${it?String(it.qty):''}">${mf('eb','قیمت خرید (هر واحد / هر کیلو)',it&&it.buy)}${mf('es','قیمت فروش (اگر خالی بماند، در «محل انتظار» می‌ماند)',it&&it.sell)}<button class="btn big" id="ok">ذخیره</button>${it?'<button class="btn bad big" id="dl">حذف کالا</button>':''}`,(b,c)=>{bindM(b);
-$('#ok',b).onclick=()=>{const name=$('#en',b).value.trim(),qty=num($('#eq',b).value),buy=num($('#eb',b).value),sell=num($('#es',b).value),unit=segGet(b,'eu')||'pkg';
-if(!name)return toast('نام کالا را وارد کنید');if(!(qty>0))return toast('موجودی را وارد کنید');if(!(buy>0))return toast('قیمت خرید را وارد کنید');
-const o={name,cat:$('#ec',b).value.trim()||'بدون دسته',qty,buy,sell,unit,st:sell>0?0:1};
-if(it)Object.assign(it,o);else D.inv.push({id:uid(),date:TD(),manual:1,...o});
-save();c();toast('ذخیره شد');after?after():go('inv')};
-const d=$('#dl',b);if(d)d.onclick=()=>confirmS('این کالا از انبار حذف شود؟',()=>{D.inv=D.inv.filter(x=>x.id!==id);save();c();after?after():go('inv')},'حذف')})}
-function opParty(kind,id,after){const cust=kind==='cus',L=cust?D.cus:D.sup,s=id?L.find(x=>x.id===id):null,o=id?D.tx.find(t=>t.opening&&t.pid===id):null;
-sheet(s?nm(s):(cust?'مشتری جدید':'طرف خرید جدید'),'',(b,c)=>{const r=s?null:pform(b,cust);
-b.insertAdjacentHTML('beforeend',mf('ot1',cust?'جمع فروش‌های قبلی به او':'جمع خریدهای قبلی از او',o&&o.total)+mf('od',cust?'طلب فعلی من از او (مانده)':'بدهی فعلی من به او (مانده)',o&&o.rem)+'<button class="btn big" id="ok">ذخیره</button>');bindM(b);
-$('#ok',b).onclick=()=>{let p=s;if(r){const x=r();if(x.err)return toast(x.err);p=x.o}
-const debt=num($('#od',b).value),total=Math.max(num($('#ot1',b).value),debt);if(r)L.push(p);
-if(!(total>0)){D.tx=D.tx.filter(t=>!(t.opening&&t.pid===p.id))}
-else{const base={type:cust?'sell':'buy',pid:p.id,party:nm(p),total,items:[{n:'سابقه قبلی (ویرایش اولیه)',q:1,p:total}],mode:debt>0?'part':'cash',paid:total-debt,rem:debt,opening:1};
-if(o){Object.assign(o,base)}else D.tx.push({id:uid(),date:TD(),time:'00:00',pays:[],...base})}
-save();c();toast('ذخیره شد');after&&after()}})}
-function openingSheet(tab){sheet('ویرایش اولیه','<div id="ob"></div>',(b,c)=>{let t=tab||'sup';const ob=$('#ob',b);
-const r=()=>{const bt=D.tx.filter(x=>x.type==='buy'),st=D.tx.filter(x=>x.type==='sell');let h=`<div class="mut" style="margin-bottom:8px">چیزهایی که از قبل داشتی را اینجا وارد کن تا برنامه از صفر شروع نکند. هر زمان می‌توانی دوباره برگردی و اصلاح کنی.</div>${seg('ot',[['sup','طرف‌های خرید'],['inv','انبار'],['cus','مشتری‌ها'],['sum','خلاصه']],t)}`;
-if(t==='sup'||t==='cus'){const L=t==='sup'?D.sup:D.cus,T=t==='sup'?bt:st;h+=`<button class="btn big" id="oa">＋ ${t==='sup'?'طرف خرید جدید':'مشتری جدید'}</button>`+(L.map(p=>{const x=T.filter(z=>z.pid===p.id),o=x.find(z=>z.opening);return`<div class="card"><div class="row"><div class="g"><b>${esc(nm(p))}</b><div class="mut">جمع ${t==='sup'?'خرید':'فروش'}: ${mt(SUM(x,z=>z.total))} · مانده ${t==='sup'?'بدهی':'طلب'}: ${mt(SUM(x,z=>z.rem))}</div>${o?`<div class="mut">سابقه اولیه: ${mt(o.total)} · مانده ${mt(o.rem)}</div>`:''}</div><button class="btn sec sm" data-op="${p.id}">✏️ سابقه</button></div></div>`}).join('')||'<div class="empty">موردی نیست</div>')}
-else if(t==='inv'){h+=`<button class="btn big" id="oa">＋ افزودن کالا</button>`+(D.inv.map(i=>`<div class="card"><div class="row"><div class="g"><b>${esc(i.name)}</b> <span class="pill">${esc(i.cat)}</span>${i.st?' <span class="pill w">در انتظار قیمت</span>':''}<div class="mut">${qf(i.qty)} ${unitL(i)} · خرید ${mt(i.buy)} · فروش ${i.sell?mt(i.sell):'—'}</div></div><button class="btn sec sm" data-oi="${i.id}">✏️</button></div></div>`).join('')||'<div class="empty">انبار خالی است</div>')}
-else{const wh=D.inv.filter(i=>i.qty>0);h+=`<div class="card"><div class="stat"><span class="mut">طرف‌های خرید</span><b>${fa(D.sup.length)}</b></div><div class="stat"><span class="mut">جمع خریدها</span>${M(SUM(bt,x=>x.total))}</div><div class="stat"><span class="mut">بدهی من</span>${M(SUM(bt,x=>x.rem))}</div><div class="stat"><span class="mut">مشتری‌ها</span><b>${fa(D.cus.length)}</b></div><div class="stat"><span class="mut">جمع فروش‌ها</span>${M(SUM(st,x=>x.total))}</div><div class="stat"><span class="mut">طلب من</span>${M(SUM(st,x=>x.rem))}</div><div class="stat"><span class="mut">ارزش خرید انبار</span>${M(SUM(wh,i=>i.qty*i.buy))}</div></div><button class="btn big" id="od2">✓ پایان ویرایش اولیه و شروع کار</button>`}
-ob.innerHTML=h;$('#ot',ob).onchange=()=>{t=segGet(ob,'ot')||t;r()};const a=$('#oa',ob);if(a)a.onclick=()=>t==='inv'?editItem(null,r):opParty(t,null,r);
-$$('[data-op]',ob).forEach(x=>x.onclick=()=>opParty(t,x.dataset.op,r));$$('[data-oi]',ob).forEach(x=>x.onclick=()=>editItem(x.dataset.oi,r));
-const e=$('#od2',ob);if(e)e.onclick=()=>{D.cfg.opened=1;save();c();toast('ویرایش اولیه ثبت شد. برنامه آماده کار است');go(cur)}};r()},1)}
 /* پیامک (پل اندروید AndroidSms؛ در نبود آن باز شدن برنامهٔ پیامک گوشی) */
 const SX={w:{}},nat=()=>window.AndroidSms||window.Android||null,has=f=>{const n=nat();return !!(n&&typeof n[f]==='function')};
 const norm=p=>{let d=en(p).replace(/\D/g,'');if(d.startsWith('0098'))d='0'+d.slice(4);else if(d.startsWith('98')&&d.length===12)d='0'+d.slice(2);else if(/^9\d{9}$/.test(d))d='0'+d;return d};
@@ -319,9 +291,9 @@ if(o0){$('#fn',b).value=o0.fn||'';$('#ln',b).value=o0.ln||'';$('#ph',b).value=o0
 return()=>{const fn=$('#fn',b).value.trim(),ln=$('#ln',b).value.trim(),ph=en($('#ph',b).value).trim();if(!fn&&!ln)return{err:'نام و نام خانوادگی را وارد کنید'};if(!phoneOk(ph))return{err:'شمارهٔ تماس باید دقیقاً ۱۱ رقم باشد'};const o={id:o0?o0.id:uid(),fn,ln,phone:ph,date:o0?o0.date:TD()};if(cust){o.g=segGet(b,'gn');if(!o.g)return{err:'جنسیت را مشخص کنید'};o.addr=$('#ad',b).value.trim()}return{o}}}
 const nm=x=>x?(x.fn+' '+x.ln).trim():'—',ini=x=>(x.fn||x.ln||'?')[0];
 /* خرید */
-function buySheet(sid){const s=D.sup.find(x=>x.id===sid);sheet('خرید از '+nm(s),`<label>نام جنس</label><input id="nm" autocomplete="off" placeholder="تایپ کنید تا از جنس‌های پیش‌فرض فیلتر شود"><div class="row" style="flex-wrap:wrap;margin:-4px 0 8px"><button type="button" class="btn sec sm" id="pk">📋 انتخاب از جنس‌های پیش‌فرض</button><span id="sg2" class="row" style="flex-wrap:wrap"></span></div><label>دسته‌بندی</label><input id="ct" placeholder="مثلاً لوازم برقی">${D.inv.length?`<div class="row" style="flex-wrap:wrap;margin:-4px 0 8px">${[...new Set(D.inv.map(i=>i.cat).filter(Boolean))].slice(0,8).map(c=>`<button class="btn sec sm" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>`:''}<label>نوع جنس</label>${seg('un',[['pkg','بسته‌ای'],['kg','کیلویی']],'pkg')}<div class="grid"><div id="qw"></div><div id="pw"></div></div>${mf('fr','کرایه حمل')}<div class="card stat"><span class="mut">مبلغ جنس + کرایه</span><div id="tt"></div></div><div id="pay"></div><button class="btn big" id="sv">ثبت خرید</button>`,(b,c)=>{bindM(b);let un='pkg';const rq=()=>{const q0=$('#qt',b)?$('#qt',b).value:'',p0=$('#pr',b)?$('#pr',b).value:'';$('#qw',b).innerHTML=un==='kg'?'<label>چند کیلو می‌خری؟</label><input id="qt" inputmode="decimal" dir="ltr" placeholder="۰">':mf('qt','تعداد');$('#pw',b).innerHTML=mf('pr',un==='kg'?'قیمت هر کیلو':'قیمت واحد');bindM($('#qw',b));bindM($('#pw',b));if(un==='pkg'&&q0)$('#qt',b).value=q0;if(p0)$('#pr',b).value=p0;up()};$('#un',b).onchange=()=>{un=segGet(b,'un')||'pkg';rq()};{const DI=D.cfg.items||[],fillI=it=>{if(!it)return;$('#nm',b).value=it.name;if(it.cat)$('#ct',b).value=it.cat;$('#sg2',b).innerHTML='';$('#qt',b).focus()},filt=()=>{const q=$('#nm',b).value.trim();const L=q?DI.filter(i=>(i.name.includes(q)||(i.cat||'').includes(q))&&i.name!==q).slice(0,6):[];$('#sg2',b).innerHTML=L.map(i=>`<button type="button" class="btn sec sm" data-i="${i.id}">${esc(i.name)}</button>`).join('');$$('[data-i]',b).forEach(x=>x.onclick=()=>fillI(DI.find(z=>z.id===x.dataset.i)))};$('#nm',b).addEventListener('input',filt);$('#pk',b).onclick=()=>{if(!DI.length)return toast('اول در تنظیمات جنس پیش‌فرض تعریف کنید');pick('انتخاب جنس',DI.map(i=>[i.id,i.name+(i.cat?' · '+i.cat:'')]),'',id=>fillI(DI.find(z=>z.id===id)))}}$$('[data-c]',b).forEach(x=>x.onclick=()=>$('#ct',b).value=x.dataset.c);const tot=()=>num($('#qt',b).value)*num($('#pr',b).value)+num($('#fr',b).value),pb=payBlock($('#pay',b),tot),up=()=>$('#tt',b).innerHTML=MW(tot());b.oninput=up;rq();
-$('#sv',b).onclick=()=>{const name=$('#nm',b).value.trim(),q=num($('#qt',b).value),p=num($('#pr',b).value);if(!name)return toast('نام جنس را وارد کنید');if(!(q>0))return toast(un==='kg'?'مقدار کیلو را وارد کنید':'تعداد را وارد کنید');if(!(p>0))return toast(un==='kg'?'قیمت هر کیلو را وارد کنید':'قیمت واحد را وارد کنید');if($('#fr',b).value==='')return toast('کرایه حمل را وارد کنید (در صورت نبود، صفر)');const r=pb.read();if(r.err)return toast(r.err);
-const it={id:uid(),name,cat:$('#ct',b).value.trim()||'بدون دسته',qty:q,buy:p,sell:0,date:TD(),st:1,unit:un,sup:sid,fr:num($('#fr',b).value)};D.inv.push(it);addTx({type:'buy',pid:sid,party:nm(s),total:tot(),items:[{n:name,q,p,u:un}],freight:it.fr,...r});c();toast('خرید ثبت شد و به محل انتظار انبار رفت');go('inv')}})}
+function buySheet(sid){const s=D.sup.find(x=>x.id===sid);sheet('خرید از '+nm(s),`<label>نام جنس</label><input id="nm" autocomplete="off" placeholder="تایپ کنید تا از جنس‌های پیش‌فرض فیلتر شود"><div class="row" style="flex-wrap:wrap;margin:-4px 0 8px"><button type="button" class="btn sec sm" id="pk">📋 انتخاب از جنس‌های پیش‌فرض</button><span id="sg2" class="row" style="flex-wrap:wrap"></span></div><label>دسته‌بندی</label><input id="ct" placeholder="مثلاً لوازم برقی">${D.inv.length?`<div class="row" style="flex-wrap:wrap;margin:-4px 0 8px">${[...new Set(D.inv.map(i=>i.cat).filter(Boolean))].slice(0,8).map(c=>`<button class="btn sec sm" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>`:''}<div class="grid"><div>${mf('qt','تعداد')}</div><div>${mf('pr','قیمت واحد')}</div></div>${mf('fr','کرایه حمل')}<div class="card stat"><span class="mut">مبلغ جنس + کرایه</span><div id="tt"></div></div><div id="pay"></div><button class="btn big" id="sv">ثبت خرید</button>`,(b,c)=>{bindM(b);{const DI=D.cfg.items||[],fillI=it=>{if(!it)return;$('#nm',b).value=it.name;if(it.cat)$('#ct',b).value=it.cat;$('#sg2',b).innerHTML='';$('#qt',b).focus()},filt=()=>{const q=$('#nm',b).value.trim();const L=q?DI.filter(i=>(i.name.includes(q)||(i.cat||'').includes(q))&&i.name!==q).slice(0,6):[];$('#sg2',b).innerHTML=L.map(i=>`<button type="button" class="btn sec sm" data-i="${i.id}">${esc(i.name)}</button>`).join('');$$('[data-i]',b).forEach(x=>x.onclick=()=>fillI(DI.find(z=>z.id===x.dataset.i)))};$('#nm',b).addEventListener('input',filt);$('#pk',b).onclick=()=>{if(!DI.length)return toast('اول در تنظیمات جنس پیش‌فرض تعریف کنید');pick('انتخاب جنس',DI.map(i=>[i.id,i.name+(i.cat?' · '+i.cat:'')]),'',id=>fillI(DI.find(z=>z.id===id)))}}$$('[data-c]',b).forEach(x=>x.onclick=()=>$('#ct',b).value=x.dataset.c);const tot=()=>num($('#qt',b).value)*num($('#pr',b).value)+num($('#fr',b).value),pb=payBlock($('#pay',b),tot),up=()=>$('#tt',b).innerHTML=MW(tot());b.oninput=up;up();
+$('#sv',b).onclick=()=>{const name=$('#nm',b).value.trim(),q=num($('#qt',b).value),p=num($('#pr',b).value);if(!name)return toast('نام جنس را وارد کنید');if(!(q>0))return toast('تعداد را وارد کنید');if(!(p>0))return toast('قیمت واحد را وارد کنید');if($('#fr',b).value==='')return toast('کرایه حمل را وارد کنید (در صورت نبود، صفر)');const r=pb.read();if(r.err)return toast(r.err);
+const it={id:uid(),name,cat:$('#ct',b).value.trim()||'بدون دسته',qty:q,buy:p,sell:0,date:TD(),st:1,sup:sid,fr:num($('#fr',b).value)};D.inv.push(it);addTx({type:'buy',pid:sid,party:nm(s),total:tot(),items:[{n:name,q,p}],freight:it.fr,...r});c();toast('خرید ثبت شد و به محل انتظار انبار رفت');go('inv')}})}
 function ledger(sid){const s=D.sup.find(x=>x.id===sid),t=D.tx.filter(x=>x.type==='buy'&&x.pid===sid);sheet('حساب‌کتاب '+nm(s),`<div class="grid"><div class="stat"><span class="mut">جمع خرید</span>${M(t.reduce((z,x)=>z+x.total,0))}</div><div class="stat"><span class="mut">بدهی من</span>${M(t.reduce((z,x)=>z+x.rem,0))}</div></div>${t.slice().reverse().map(txCard).join('')||'<div class="empty">خریدی ثبت نشده</div>'}`)}
 /* کارت تراکنش و تسویه */
 const txCard=t=>{const c=catOf(t),col=CT[c][1],pd=t.total-t.rem,pc=t.total>0?Math.round(pd/t.total*100):0,nx=(t.sched||[]).find(s=>s.paid<s.amt),dn=(t.sched||[]).filter(s=>s.paid>=s.amt).length;return`<div class="card tx" style="--k:${col}"><div class="row"><span class="ti ${t.type}">${t.type==='buy'?'↙':'↗'}</span><div class="g"><b>${esc(t.party)}</b> <span class="pill ${t.type==='buy'?'r':'o'}">${t.type==='buy'?'خرید':'فروش'}</span> <span class="pill" style="color:${col}">${MODE[t.mode]}</span><div class="mut">${fa(t.date)} ${fa(t.time||'')} · ${esc((t.items||[]).map(i=>i.n+' ×'+fa(i.q)).join('، '))}</div></div><div style="text-align:left">${M(t.total)}</div></div>${t.rem>0?`<div class="pgb"><i style="width:${pc}%"></i></div><div class="row mut" style="margin-top:6px"><span class="g">پرداخت‌شده: ${mt(pd)}</span><b class="warn">مانده: ${mt(t.rem)}</b></div>${t.chq?`<div class="mut">📄 سررسید چک: ${fa(t.chq.date)}${t.chq.date<TD()?' · <span class="bad">گذشته</span>':''}</div>`:''}${nx?`<div class="mut">🗓 قسط بعدی: ${fa(nx.date)} · ${mt(nx.amt-nx.paid)} (${fa(dn)} از ${fa(t.sched.length)} پرداخت شده)</div>`:''}<button class="btn sm" style="margin-top:8px" data-pay="${t.id}">ثبت پرداخت</button>`:'<div class="row" style="margin-top:6px"><span class="pill o">✓ تسویه‌شده</span></div>'}</div>`};
@@ -344,7 +316,7 @@ const hol=k=>{const x=(D.cfg.hx||{})[k];if(x!==undefined)return x||'';const[y,m,
 const WN=['شنبه','یکشنبه','دوشنبه','سه‌شنبه','چهارشنبه','پنج‌شنبه','جمعه'],wn=k=>{const[y,m,d]=jp(k);return WN[wd(y,m,d)]};
 /* ===== دسته‌بندی پرداخت و رویدادهای هر روز ===== */
 const CT={cash:['نقدی','var(--ok)'],debt:['بدهی','var(--bad)'],cheque:['چک','var(--warn)'],inst:['اقساط','var(--pri)']},catOf=t=>t.mode==='part'?'debt':t.mode;
-const dayEv=k=>{const e={due:[],tx:[],pays:[]};D.tx.forEach(t=>{if(t.date===k&&!t.opening)e.tx.push(t);(t.pays||[]).forEach(p=>{if(p.date===k)e.pays.push({t,p})});if(t.rem>0){if(t.chq&&!t.chq.done&&t.chq.date===k)e.due.push({t,k:'چک',a:Math.min(t.rem,t.chq.amt)});(t.sched||[]).forEach((s,i)=>{if(s.paid<s.amt&&s.date===k)e.due.push({t,k:'قسط '+fa(i+1)+' از '+fa(t.sched.length),a:s.amt-s.paid})})}});return e};
+const dayEv=k=>{const e={due:[],tx:[],pays:[]};D.tx.forEach(t=>{if(t.date===k)e.tx.push(t);(t.pays||[]).forEach(p=>{if(p.date===k)e.pays.push({t,p})});if(t.rem>0){if(t.chq&&!t.chq.done&&t.chq.date===k)e.due.push({t,k:'چک',a:Math.min(t.rem,t.chq.amt)});(t.sched||[]).forEach((s,i)=>{if(s.paid<s.amt&&s.date===k)e.due.push({t,k:'قسط '+fa(i+1)+' از '+fa(t.sched.length),a:s.amt-s.paid})})}});return e};
 const dst=e=>{const bu=e.tx.filter(x=>x.type==='buy'),se=e.tx.filter(x=>x.type==='sell');return{buy:SUM(bu,x=>x.total),sell:SUM(se,x=>x.total),inn:SUM(se,x=>x.paid)+SUM(e.pays.filter(z=>z.t.type==='sell'),z=>z.p.amt),out:SUM(bu,x=>x.paid)+SUM(e.pays.filter(z=>z.t.type==='buy'),z=>z.p.amt)}};
 const secH=(t,c,n,sum)=>`<div class="sec-h"><i style="background:${c}"></i><span class="g">${t}</span>${sum!=null?M(sum):''}<span class="pill">${fa(n)}</span></div>`;
 const itl=t=>esc((t.items||[]).map(i=>i.n+' ×'+fa(i.q)).join('، '));
@@ -408,14 +380,14 @@ PG.cus=v=>{const sl=D.tx.filter(x=>x.type==='sell');v.innerHTML=`<div class="phe
 $('#add',v).onclick=()=>sheet('مشتری جدید','',(b,c)=>{const r=pform(b,1);b.insertAdjacentHTML('beforeend','<button class="btn big" id="ok">ذخیره</button>');$('#ok',b).onclick=()=>{const x=r();if(x.err)return toast(x.err);D.cus.push(x.o);save();c();go('cus')}})};
 function report(id){const s=D.cus.find(x=>x.id===id),t=D.tx.filter(x=>x.pid===id);sheet('گزارش '+nm(s),`${ctBar(s)}<div class="stat">${M(t.reduce((z,x)=>z+x.total,0))}<span class="mut">مجموع خرید تا امروز</span></div><div class="mut" style="margin:8px 0">${s.addr?esc(s.addr):''}</div>${t.slice().reverse().map(x=>x.items.map(i=>`<div class="card"><div class="row"><div class="g"><b>${esc(i.n)}</b><div class="mut">${fa(x.date)} · تعداد ${fa(i.q)} · قیمت ${mt(i.p)}</div></div>${M(i.q*i.p)}</div></div>`).join('')).join('')||'<div class="empty">هنوز خریدی نکرده</div>'}`)}
 PG.inv=v=>{const st=D.inv.filter(i=>i.st),wh=D.inv.filter(i=>!i.st&&i.qty>0).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0),cats=[...new Set(wh.map(i=>i.cat))],nc=c=>wh.filter(i=>i.cat===c);
-const tq=SUM(wh,i=>i.qty),tv=SUM(wh,i=>i.qty*i.buy),ts=SUM(wh,i=>i.qty*i.sell);v.innerHTML=`<div class="phead"><div class="ps"><span class="mut">تنوع کالا</span><b>${fa(wh.length)}</b></div><div class="ps"><span class="mut">تعداد کل</span><b>${fa(tq)}</b></div><div class="ps"><span class="mut">ارزش خرید</span>${M(tv)}</div><div class="ps ok2"><span class="mut">ارزش فروش</span>${M(ts)}</div></div>${st.length?`<div class="sec-h"><i style="background:var(--warn)"></i><span class="g">محل انتظار</span><span class="pill w">${fa(st.length)}</span></div><div class="mut" style="margin:-4px 4px 8px">قیمت فروش تعیین نشده</div>${st.map(i=>`<div class="card wait"><div class="row"><div class="g"><b>${esc(i.name)}</b> <span class="pill w">در انتظار</span><div class="mut">${esc(i.cat)} · ${qf(i.qty)} ${unitL(i)} · خرید ${mt(i.buy)}${i.unit==='kg'?' (هر کیلو)':''}</div></div><button class="btn sec sm" data-ei="${i.id}">✏️</button><button class="btn sm" data-p="${i.id}">تعیین قیمت و ورود</button></div></div>`).join('')}`:''}<div class="sec-h"><i></i><span class="g">موجودی انبار</span><button class="btn sm" id="ai">＋ افزودن کالا</button></div><div class="row tools"><button class="btn sec" id="fb"></button><div class="g">${search('جستجو نام یا دسته…','inv')}</div></div><div id="ls"></div>`;
-const card=i=>{const mg=i.buy>0?Math.round((i.sell-i.buy)/i.buy*100):0;return`<div class="card icard"><div class="qb ${i.qty<=5?'low':''}"><b>${qf(i.qty)}</b><small>${unitL(i)}</small></div><div class="g"><b>${esc(i.name)}</b> <span class="pill">${esc(i.cat)}</span>${i.qty<=5?' <span class="pill r">کم‌موجود</span>':''}<div class="mut">ورود ${fa(i.date)} · خرید ${mt(i.buy)}</div></div><div class="ip"><span class="mut">فروش</span>${M(i.sell)}<span class="pill ${mg>=0?'o':'r'}">${mg>=0?'+':''}${fa(mg)}٪</span><button class="btn sec sm" data-ei="${i.id}">✏️</button></div></div>`};
+const tq=SUM(wh,i=>i.qty),tv=SUM(wh,i=>i.qty*i.buy),ts=SUM(wh,i=>i.qty*i.sell);v.innerHTML=`<div class="phead"><div class="ps"><span class="mut">تنوع کالا</span><b>${fa(wh.length)}</b></div><div class="ps"><span class="mut">تعداد کل</span><b>${fa(tq)}</b></div><div class="ps"><span class="mut">ارزش خرید</span>${M(tv)}</div><div class="ps ok2"><span class="mut">ارزش فروش</span>${M(ts)}</div></div>${st.length?`<div class="sec-h"><i style="background:var(--warn)"></i><span class="g">محل انتظار</span><span class="pill w">${fa(st.length)}</span></div><div class="mut" style="margin:-4px 4px 8px">قیمت فروش تعیین نشده</div>${st.map(i=>`<div class="card wait"><div class="row"><div class="g"><b>${esc(i.name)}</b> <span class="pill w">در انتظار</span><div class="mut">${esc(i.cat)} · ${fa(i.qty)} عدد · خرید ${mt(i.buy)}</div></div><button class="btn sm" data-p="${i.id}">تعیین قیمت و ورود</button></div></div>`).join('')}`:''}<div class="sec-h"><i></i><span class="g">موجودی انبار</span></div><div class="row tools"><button class="btn sec" id="fb"></button><div class="g">${search('جستجو نام یا دسته…','inv')}</div></div><div id="ls"></div>`;
+const card=i=>{const mg=i.buy>0?Math.round((i.sell-i.buy)/i.buy*100):0;return`<div class="card icard"><div class="qb ${i.qty<=5?'low':''}"><b>${fa(i.qty)}</b><small>عدد</small></div><div class="g"><b>${esc(i.name)}</b> <span class="pill">${esc(i.cat)}</span>${i.qty<=5?' <span class="pill r">کم‌موجود</span>':''}<div class="mut">ورود ${fa(i.date)} · خرید ${mt(i.buy)}</div></div><div class="ip"><span class="mut">فروش</span>${M(i.sell)}<span class="pill ${mg>=0?'o':'r'}">${mg>=0?'+':''}${fa(mg)}٪</span></div></div>`};
 const p=()=>{const q=cq.inv||'',ac=cq.ic||'';$('#fb',v).textContent='🗂 '+(ac||'همه دسته‌ها')+' ▾';let h='';
 if(!ac&&!q)h=cats.length?`<div class="grid">${cats.map(c=>{const a=nc(c);const vv=SUM(a,i=>i.qty*i.buy);return`<div class="tile ctile" data-c="${esc(c)}"><span class="kic">${'<svg viewBox="0 0 24 24">'+IC.box+'</svg>'}</span><b>${esc(c)}</b><div class="mut">${fa(a.length)} کالا · ${fa(SUM(a,i=>i.qty))} عدد</div><div class="mut">ارزش: ${mt(vv)}</div><div class="pgb"><i style="width:${tv>0?Math.max(4,Math.round(vv/tv*100)):0}%"></i></div></div>`}).join('')}</div>`:'';
 else h=(ac?`<div class="sec-h"><i></i><span class="g">${esc(ac)}</span><button class="btn sec sm" id="al">همه دسته‌ها</button></div>`:'')+lim(wh.filter(i=>(!ac||i.cat===ac)&&(i.name+i.cat).includes(q)),60,card);
 $('#ls',v).innerHTML=h||'<div class="empty">انبار خالی است</div>';$$('[data-c]',v).forEach(x=>x.onclick=()=>{cq.ic=x.dataset.c;p()});const al=$('#al',v);if(al)al.onclick=()=>{cq.ic='';p()}};
 $('#fb',v).onclick=()=>pick('دسته‌بندی',[['',`همه دسته‌ها (${fa(wh.length)})`],...cats.map(c=>[c,`${c} (${fa(nc(c).length)})`])],cq.ic||'',x=>{cq.ic=x;p()});
-$('#sq',v).oninput=e=>{cq.inv=e.target.value;p()};p();$('#ai',v).onclick=()=>editItem();v.onclick=e=>{const x=e.target.closest('[data-ei]');if(x)editItem(x.dataset.ei)};
+$('#sq',v).oninput=e=>{cq.inv=e.target.value;p()};p();
 $$('[data-p]',v).forEach(x=>x.onclick=()=>{const i=D.inv.find(z=>z.id===x.dataset.p);sheet('قیمت فروش '+i.name,`<div class="mut">قیمت خرید: ${mt(i.buy)}</div>${seg('km',[['pct','درصد سود'],['man','دستی']],'')}<div id="kf"></div><div class="note" id="kp"></div><button class="btn big" id="ok">ورود به انبار</button>`,(b,c)=>{let k='';const calc=()=>k==='pct'?Math.round(i.buy*(1+num($('#kv',b).value)/100)):num($('#kv',b)?.value);const pv=()=>$('#kp',b).innerHTML=k?'قیمت فروش: '+mt(calc()||0):'روش تعیین قیمت را انتخاب کنید';pv();
 $('#km',b).onchange=()=>{k=segGet(b,'km');$('#kf',b).innerHTML=k==='pct'?'<label>درصد سود نسبت به قیمت خرید</label><input id="kv" inputmode="decimal" placeholder="۲۰">':mf('kv','قیمت فروش');bindM($('#kf',b));$('#kv',b).oninput=()=>{if(k==='man'){const n=num($('#kv',b).value);$('#kv',b).value=n?fa(n.toLocaleString('en-US')):''}pv()};pv()};
 $('#ok',b).onclick=()=>{const s=calc();if(!k||!(s>0))return toast('قیمت فروش را تعیین کنید');i.sell=s;i.st=0;i.date=TD();save();c();go('inv');confirmS('می‌خواهی پیامک موجودی جدید برای مشتری‌ها ارسال شود؟',()=>smsSheet(D.cus.map(c=>({...rec(c),item:i.name,price:s})),'سلام {جنسیت} {نام خانوادگی} عزیز، کالای جدید «{کالا}» با قیمت {قیمت} به موجودی اضافه شد.',{vars:' {کالا} {قیمت}'}),'بله، ارسال')}})})};
@@ -426,7 +398,7 @@ $$('.chips [data-f]',v).forEach(x=>x.onclick=()=>{cq.sf=x.dataset.f;go('sale')})
 function saleSheet(){const av=D.inv.filter(i=>!i.st&&i.qty>0).sort((a,b)=>a.date<b.date?-1:1);if(!av.length)return toast('انبار خالی است');const q={};let cid='',cf='',nf=null;const cats=[...new Set(av.map(i=>i.cat))];
 sheet('فروش جدید',`<div class="chips" id="cc"><button data-k="" class="on">همه</button>${cats.map(c=>`<button data-k="${esc(c)}">${esc(c)}</button>`).join('')}</div><input id="sq" type="search" placeholder="🔍 جستجوی کالا…"><div id="il"></div><div class="card"><label>مشتری (الزامی)</label><div class="row"><button class="in g v" id="cp">انتخاب مشتری</button><button class="btn sec sm" id="cn">+ جدید</button></div><div id="nc" hidden></div>${mf('ds','تخفیف (اختیاری)')}</div><div class="card" id="pay"></div><div class="sbar"><div class="g"><div class="mut" id="cc2"></div><div id="tt"></div></div><button class="btn" id="sv">ثبت فروش</button></div>`,(b,c)=>{bindM(b);
 const st=i=>q[i.id]||(q[i.id]={q:0,p:i.sell}),sel=()=>av.filter(i=>q[i.id]&&q[i.id].q>0),tot=()=>Math.max(0,SUM(sel(),i=>q[i.id].q*q[i.id].p)-num($('#ds',b).value)),up=()=>{$('#tt',b).innerHTML=M(tot());$('#cc2',b).textContent=fa(sel().length)+' کالا انتخاب شده'};
-const pi=()=>{const s=($('#sq',b).value||'').trim();$('#il',b).innerHTML=av.filter(i=>(!cf||i.cat===cf)&&(i.name+i.cat).includes(s)).map(i=>{const e=st(i);return`<div class="card" ${e.q>0?'style="border-color:var(--pri);background:var(--soft)"':''}><div class="row"><div class="g"><b>${esc(i.name)}</b> <span class="pill">${esc(i.cat)}</span><div class="mut">موجودی ${qf(i.qty)} ${unitL(i)}</div></div><div class="step"><button type="button" data-s="${i.id}" data-t="-1">−</button><input data-q="${i.id}" inputmode="decimal" value="${fa(e.q)}"><button type="button" data-s="${i.id}" data-t="1">+</button></div></div><label>قیمت واحد</label><input data-p="${i.id}" data-m inputmode="numeric" value="${fa(e.p.toLocaleString('en-US'))}"></div>`}).join('')||'<div class="empty">موردی نیست</div>';bindM($('#il',b));
+const pi=()=>{const s=($('#sq',b).value||'').trim();$('#il',b).innerHTML=av.filter(i=>(!cf||i.cat===cf)&&(i.name+i.cat).includes(s)).map(i=>{const e=st(i);return`<div class="card" ${e.q>0?'style="border-color:var(--pri);background:var(--soft)"':''}><div class="row"><div class="g"><b>${esc(i.name)}</b> <span class="pill">${esc(i.cat)}</span><div class="mut">موجودی ${fa(i.qty)} عدد</div></div><div class="step"><button type="button" data-s="${i.id}" data-t="-1">−</button><input data-q="${i.id}" inputmode="numeric" value="${fa(e.q)}"><button type="button" data-s="${i.id}" data-t="1">+</button></div></div><label>قیمت واحد</label><input data-p="${i.id}" data-m inputmode="numeric" value="${fa(e.p.toLocaleString('en-US'))}"></div>`}).join('')||'<div class="empty">موردی نیست</div>';bindM($('#il',b));
 $$('[data-s]',b).forEach(x=>x.onclick=()=>{const i=av.find(z=>z.id===x.dataset.s),e=st(i);e.q=Math.max(0,Math.min(i.qty,e.q+Number(x.dataset.t)));pi();up()});
 $$('[data-q]',b).forEach(x=>x.oninput=()=>{const i=av.find(z=>z.id===x.dataset.q);st(i).q=Math.min(i.qty,num(x.value));up()});
 $$('[data-p]',b).forEach(x=>x.addEventListener('input',()=>{const i=av.find(z=>z.id===x.dataset.p);st(i).p=num(x.value);up()}))};
@@ -442,11 +414,11 @@ const p=()=>{const q=cq.bxq||'';let t=D.tx.filter(x=>(!f.typ||x.type===f.typ)&&(
 $('#ls',v).innerHTML=Object.entries(g).map(([k,a])=>{const s=a.reduce((z,x)=>z+(f.tab==='cash'?(x.paid+x.pays.reduce((y,w)=>y+w.amt,0)):x.rem)*(x.type==='buy'?-1:1),0);return`<div class="row dgh"><b class="g">${fa(k)}</b><span class="${s<0?'bad':'ok'}">${s<0?'−':'+'}${mt(Math.abs(s))}</span></div>`+a.map(txCard).join('')}).join('')||'<div class="empty">موردی نیست</div>';bindPay(v)};
 $('#tb',v).onchange=()=>{f.tab=segGet(v,'tb');p()};$('#ty',v).onchange=()=>{f.typ=segGet(v,'ty');p()};$('#gp',v).onchange=()=>{f.grp=segGet(v,'gp');p()};$('#sq',v).oninput=e=>{cq.bxq=e.target.value;p()};
 $('#fa',v).onclick=()=>dpick(f.a,k=>{f.a=k;go('box')});$('#fb',v).onclick=()=>dpick(f.b,k=>{f.b=k;go('box')});p()};
-PG.set=v=>{const fs=Number(localStorage.getItem('pswFs')||15.5),cs=Number(localStorage.getItem('pswCs')||1);v.innerHTML=`<div class="hero sethero"><div class="row">${brandLogo(52)}<div class="g"><b>تنظیمات برنامه</b><div style="font-size:.78rem;opacity:.85">ظاهر، جنس‌های پیش‌فرض و داده‌ها</div></div></div><div class="hq st4"><div><b>${fa(D.sup.length)}</b><span>طرف خرید</span></div><div><b>${fa(D.cus.length)}</b><span>مشتری</span></div><div><b>${fa(D.inv.length)}</b><span>کالا</span></div><div><b>${fa(D.tx.length)}</b><span>تراکنش</span></div></div></div><div class="card"><div class="sh-t"><span class="kic"><svg viewBox="0 0 24 24">${IC.gear}</svg></span><b>ظاهر</b></div><label>تم</label>${seg('tm',[['light','روشن'],['dark','تاریک']],document.documentElement.dataset.theme)}<label>اندازهٔ فونت برنامه</label>${seg('fz',[['13','خیلی ریز'],['14.5','ریز'],['15.5','متوسط'],['17','بزرگ'],['19','خیلی بزرگ']],String(fs))}<label>اندازهٔ تقویم</label>${seg('cz',[['.8','کوچک'],['1','متوسط'],['1.25','بزرگ']],String(cs))}</div><div class="card"><div class="sh-t"><span class="kic"><svg viewBox="0 0 24 24">${IC.box}</svg></span><b>جنس‌های پیش‌فرض</b></div><div class="mut">اینجا تعریف کن تا موقع ثبت خرید، اسم جنس رو تایپ نکنی.</div><input id="dn" placeholder="نام جنس"><input id="dc" placeholder="دسته‌بندی (اختیاری)"><button class="btn big" id="da">+ افزودن جنس</button><input type="search" id="dq" placeholder="جستجو در جنس‌ها…"><div id="dl"></div></div><button type="button" class="card linkc" id="op"><span class="mi" style="--c1:#F59E0B;--c2:#D97706"><svg viewBox="0 0 24 24">${IC.wallet}</svg></span><span class="g"><b>ویرایش اولیه</b><div class="mut">ورود بدهی‌ها، طرف‌ها، مشتری‌ها و موجودی انبار از قبل</div></span><span>‹</span></button><button type="button" class="card linkc" id="sm"><span class="mi" style="--c1:#06B6D4;--c2:#0E7490"><svg viewBox="0 0 24 24">${IC.sms}</svg></span><span class="g"><b>پنل پیامکی</b><div class="mut">ارسال پیامک و سیم‌کارت</div></span><span>‹</span></button><div class="card"><div class="sh-t"><span class="kic"><svg viewBox="0 0 24 24">${IC.wallet}</svg></span><b>داده‌ها</b></div><div class="mut">همهٔ اطلاعات در حافظهٔ همین دستگاه ذخیره می‌شود.</div><button class="btn sec big" id="rs1">بازگردانی داده‌های آزمایشی</button><button class="btn bad big" id="rs2">پاک‌کردن همهٔ داده‌ها</button></div>`;
+PG.set=v=>{const fs=Number(localStorage.getItem('pswFs')||15.5),cs=Number(localStorage.getItem('pswCs')||1);v.innerHTML=`<div class="hero sethero"><div class="row">${brandLogo(52)}<div class="g"><b>تنظیمات برنامه</b><div style="font-size:.78rem;opacity:.85">ظاهر، جنس‌های پیش‌فرض و داده‌ها</div></div></div><div class="hq st4"><div><b>${fa(D.sup.length)}</b><span>طرف خرید</span></div><div><b>${fa(D.cus.length)}</b><span>مشتری</span></div><div><b>${fa(D.inv.length)}</b><span>کالا</span></div><div><b>${fa(D.tx.length)}</b><span>تراکنش</span></div></div></div><div class="card"><div class="sh-t"><span class="kic"><svg viewBox="0 0 24 24">${IC.gear}</svg></span><b>ظاهر</b></div><label>تم</label>${seg('tm',[['light','روشن'],['dark','تاریک']],document.documentElement.dataset.theme)}<label>اندازهٔ فونت برنامه</label>${seg('fz',[['13','خیلی ریز'],['14.5','ریز'],['15.5','متوسط'],['17','بزرگ'],['19','خیلی بزرگ']],String(fs))}<label>اندازهٔ تقویم</label>${seg('cz',[['.8','کوچک'],['1','متوسط'],['1.25','بزرگ']],String(cs))}</div><div class="card"><div class="sh-t"><span class="kic"><svg viewBox="0 0 24 24">${IC.box}</svg></span><b>جنس‌های پیش‌فرض</b></div><div class="mut">اینجا تعریف کن تا موقع ثبت خرید، اسم جنس رو تایپ نکنی.</div><input id="dn" placeholder="نام جنس"><input id="dc" placeholder="دسته‌بندی (اختیاری)"><button class="btn big" id="da">+ افزودن جنس</button><input type="search" id="dq" placeholder="جستجو در جنس‌ها…"><div id="dl"></div></div><button type="button" class="card linkc" id="sm"><span class="mi" style="--c1:#06B6D4;--c2:#0E7490"><svg viewBox="0 0 24 24">${IC.sms}</svg></span><span class="g"><b>پنل پیامکی</b><div class="mut">ارسال پیامک و سیم‌کارت</div></span><span>‹</span></button><div class="card"><div class="sh-t"><span class="kic"><svg viewBox="0 0 24 24">${IC.wallet}</svg></span><b>داده‌ها</b></div><div class="mut">همهٔ اطلاعات در حافظهٔ همین دستگاه ذخیره می‌شود.</div><button class="btn sec big" id="rs1">بازگردانی داده‌های آزمایشی</button><button class="btn bad big" id="rs2">پاک‌کردن همهٔ داده‌ها</button></div>`;
 {const DI=()=>D.cfg.items=D.cfg.items||[],dr=()=>{const q=$('#dq',v).value.trim(),L=DI().filter(i=>!q||i.name.includes(q)||(i.cat||'').includes(q));$('#dl',v).innerHTML=L.map(i=>`<div class="ev"><div class="g"><b>${esc(i.name)}</b><div class="mut">${esc(i.cat||'بدون دسته')}</div></div><button class="btn sec sm" data-e="${i.id}">ویرایش</button><button class="btn sec sm" data-x="${i.id}">حذف</button></div>`).join('')||'<div class="empty">جنسی تعریف نشده</div>';$$('[data-e]',v).forEach(x=>x.onclick=()=>{const it=DI().find(z=>z.id===x.dataset.e);sheet('ویرایش جنس',`<label>نام جنس</label><input id="en" value="${esc(it.name)}"><label>دسته‌بندی</label><input id="ec" value="${esc(it.cat||'')}"><button class="btn big" id="eo">ذخیره</button>`,(b,cl)=>{$('#eo',b).onclick=()=>{const n=$('#en',b).value.trim();if(!n)return toast('نام جنس را وارد کنید');it.name=n;it.cat=$('#ec',b).value.trim();save();cl();dr();toast('ویرایش شد')}})});$$('[data-x]',v).forEach(x=>x.onclick=()=>confirmS('این جنس از لیست پیش‌فرض حذف شود؟',()=>{D.cfg.items=DI().filter(z=>z.id!==x.dataset.x);save();dr()},'حذف'))};$('#da',v).onclick=()=>{const n=$('#dn',v).value.trim();if(!n)return toast('نام جنس را وارد کنید');if(DI().some(i=>i.name===n))return toast('این جنس قبلاً ثبت شده');DI().push({id:uid(),name:n,cat:$('#dc',v).value.trim()});save();$('#dn',v).value='';$('#dc',v).value='';dr();toast('جنس اضافه شد')};$('#dq',v).oninput=dr;dr()}
 $('#rs1',v).onclick=()=>confirmS('همهٔ داده‌های فعلی حذف و داده‌های آزمایشی دوباره بارگذاری شود؟',()=>{localStorage.removeItem('pswNoSeed');localStorage.removeItem('psw');location.reload()});
 $('#rs2',v).onclick=()=>confirmS('همهٔ داده‌ها برای همیشه پاک شود؟',()=>{localStorage.setItem('pswNoSeed','1');localStorage.removeItem('psw');location.reload()});
-$('#tm',v).onchange=()=>{if(segGet(v,'tm')!==document.documentElement.dataset.theme)th()};$('#fz',v).onchange=()=>{const n=segGet(v,'fz');document.documentElement.style.fontSize=n+'px';localStorage.setItem('pswFs',n)};$('#cz',v).onchange=()=>{const n=segGet(v,'cz');document.documentElement.style.setProperty('--cs',n);localStorage.setItem('pswCs',n)};$('#sm',v).onclick=()=>go('sms');$('#op',v).onclick=()=>openingSheet()};
+$('#tm',v).onchange=()=>{if(segGet(v,'tm')!==document.documentElement.dataset.theme)th()};$('#fz',v).onchange=()=>{const n=segGet(v,'fz');document.documentElement.style.fontSize=n+'px';localStorage.setItem('pswFs',n)};$('#cz',v).onchange=()=>{const n=segGet(v,'cz');document.documentElement.style.setProperty('--cs',n);localStorage.setItem('pswCs',n)};$('#sm',v).onclick=()=>go('sms')};
 document.documentElement.style.setProperty('--cs',localStorage.getItem('pswCs')||1);
 PG.sms=v=>{if(!D.cfg.sim){D.cfg.sim={slot:0};save()}const q=D.cfg.q||[],lastText=D.cfg.tpl||'سلام {جنسیت} {نام خانوادگی} عزیز، ';v.innerHTML=`${q.length?`<div class="card"><b>${fa(q.length)} پیام ارسال‌نشده</b><div class="mut">پس از شارژ سیم‌کارت ادامه دهید.</div><button class="btn big" id="rs">ادامهٔ ارسال</button></div>`:''}<div class="card">${simSeg('sim')}</div><div class="card"><b>متن پیش‌فرض پیامک مشتری‌ها</b><div class="mut">با زدن ✉️ کنار هر مشتری، برنامهٔ پیامک گوشی با همین متن باز می‌شود و فقط «ارسال» را می‌زنی.</div><textarea id="tp">${esc(D.cfg.tpl||DEFTPL)}</textarea><div class="mut">متغیرها: {نام} {نام خانوادگی} {جنسیت}</div><button class="btn big" id="stp">ثبت متن پیش‌فرض</button></div><div class="card"><b>پیامک تکی</b><button class="in" id="sp">انتخاب مشتری</button><textarea id="x1">${lastText}</textarea><button class="btn big" id="s1">پیش‌نمایش و ارسال</button></div><div class="card"><b>پیامک گروهی</b><textarea id="x2">${lastText}</textarea><button class="btn big" id="s2">انتخاب گیرندگان و ارسال</button></div><div class="card"><b>سیم‌کارت و هزینه</b>${mf('pc','تعرفهٔ هر بخش پیامک (تومان)',D.cfg.price)}${mf('cr','اعتبار سیم‌کارت انتخاب‌شده (در صورت نبود خواندن خودکار)',D.cfg.credit)}<button class="btn sec big" id="sv">ذخیره</button></div><h4>سابقهٔ ارسال</h4>${lim(D.sms,30,m=>`<div class="card"><div class="row"><b class="g">${esc(m.to)}</b><span class="mut">${fa(m.date)} ${fa(m.time)}</span></div><div class="mut">${esc(m.text)}</div><div class="mut">${{sent:'✅ ارسال شد',failed:'⚠️ ناموفق',unk:'❔ نامشخص',opened:'📲 در برنامهٔ پیامک باز شد'}[m.st]||''}</div></div>`)||'<div class="empty">هنوز پیامکی ثبت نشده</div>'}`;bindM(v);let cid='';$('#stp',v).onclick=()=>{const t=$('#tp',v).value.trim();if(!t)return toast('متن خالی است');D.cfg.tpl=t;save();toast('متن پیش‌فرض ثبت شد')};$('#sim',v).onchange=()=>{setSim(Number(segGet(v,'sim')));go('sms')};
 $('#sp',v).onclick=()=>pick('مشتری',D.cus.map(x=>[x.id,nm(x)]),cid,id=>{cid=id;$('#sp',v).textContent=nm(D.cus.find(x=>x.id===id))});
@@ -565,8 +537,139 @@ function showLic(msg){
   }
 }
 
-function startApp(){
+
+/* ===== Sync layer (Supabase psw_api) ===== */
+window._pswRev = Number(localStorage.getItem('pswRev')||0) || 0;
+window._pushTimer = null;
+window._pushing = false;
+window._pendingPush = false;
+
+const ENTITIES = ['sup','cus','inv','tx','sms'];
+
+function buildWrites(){
+  const writes = [];
+  ENTITIES.forEach(ent => {
+    (D[ent]||[]).forEach(item => {
+      if(!item || !item.id) return;
+      writes.push({ entity: ent, id: String(item.id), data: item, deleted: false });
+    });
+  });
+  // config as single record
+  writes.push({ entity: 'cfg', id: 'main', data: D.cfg || {}, deleted: false });
+  return writes;
+}
+
+function applyRecords(records, full){
+  if(!Array.isArray(records) || !records.length) return false;
+  const byEntity = {};
+  let cfg = null;
+  const deleted = {};
+  records.forEach(r => {
+    if(!r || !r.entity) return;
+    if(r.entity === 'cfg' && r.id === 'main'){
+      if(!r.deleted) cfg = r.data || {};
+      return;
+    }
+    if(r.deleted){
+      if(!deleted[r.entity]) deleted[r.entity] = {};
+      deleted[r.entity][r.id] = true;
+      return;
+    }
+    if(!byEntity[r.entity]) byEntity[r.entity] = {};
+    byEntity[r.entity][r.id] = Object.assign({}, r.data || {}, { id: r.id });
+  });
+  ENTITIES.forEach(ent => {
+    if(full && byEntity[ent]){
+      D[ent] = Object.keys(byEntity[ent]).map(k => byEntity[ent][k]);
+      return;
+    }
+    // incremental merge
+    const list = D[ent] || [];
+    const map = {};
+    list.forEach(x => { if(x && x.id != null) map[String(x.id)] = x; });
+    if(byEntity[ent]){
+      Object.keys(byEntity[ent]).forEach(id => { map[id] = byEntity[ent][id]; });
+    }
+    if(deleted[ent]){
+      Object.keys(deleted[ent]).forEach(id => { delete map[id]; });
+    }
+    D[ent] = Object.keys(map).map(k => map[k]);
+  });
+  if(cfg && typeof cfg === 'object'){
+    D.cfg = Object.assign({}, D.cfg || {}, cfg);
+  }
+  try{ localStorage.setItem('psw', JSON.stringify(D)); }catch(e){}
+  return true;
+}
+
+async function pullFromServer(){
+  const sess = getSession();
+  if(!sess || !sess.token) return { ok:false, error:'no session' };
+  try{
+    const res = await SB_RPC('psw_api', {
+      p_token: sess.token,
+      p_action: 'sync',
+      p_payload: { since: -1 }
+    });
+    if(!res || res.ok === false){
+      if(res && (res.error||'').includes('نشست')){ clearSession(); showLic(res.error); return res; }
+      return res || { ok:false, error:'pull failed' };
+    }
+    if(typeof res.rev === 'number') window._pswRev = res.rev;
+    applyRecords(res.records || [], true);
+    localStorage.setItem('pswRev', String(window._pswRev));
+    return res;
+  }catch(e){
+    console.warn('pull error', e);
+    return { ok:false, error: 'offline' };
+  }
+}
+
+async function pushToServer(){
+  if(window._pushing){ window._pendingPush = true; return; }
+  const sess = getSession();
+  if(!sess || !sess.token) return;
+  window._pushing = true;
+  window._pendingPush = false;
+  try{
+    const writes = buildWrites();
+    const res = await SB_RPC('psw_api', {
+      p_token: sess.token,
+      p_action: 'push',
+      p_payload: { writes, since: window._pswRev }
+    });
+    if(res && res.ok){
+      if(typeof res.rev === 'number') window._pswRev = res.rev;
+      localStorage.setItem('pswRev', String(window._pswRev));
+      // apply any other device changes
+      if(res.records && res.records.length) applyRecords(res.records, false);
+    } else if(res && (res.error||'').includes('نشست')){
+      clearSession();
+      showLic(res.error);
+    }
+  }catch(e){
+    console.warn('push error', e);
+  } finally {
+    window._pushing = false;
+    if(window._pendingPush) schedulePush();
+  }
+}
+
+function schedulePush(){
+  clearTimeout(window._pushTimer);
+  window._pushTimer = setTimeout(() => { pushToServer(); }, 800);
+}
+
+
+async function startApp(){
+  // Pull from server first (if online)
+  try{
+    const r = await pullFromServer();
+    if(r && r.ok) toast('همگام‌سازی انجام شد');
+  }catch(e){}
   if(!D.tx.length&&!D.sup.length&&!D.cus.length&&!localStorage.getItem('pswNoSeed'))seedData();
+  // Push local seed / existing data once after login
+  schedulePush();
   $('#stg').innerHTML='<svg viewBox="0 0 24 24">'+IC.gear+'</svg>';$('#stg').onclick=()=>go('set');
   go('home');
 }
